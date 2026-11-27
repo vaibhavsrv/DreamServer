@@ -96,7 +96,8 @@ bash "$ods_stage/source/install.sh" "$@"
     & gh attestation verify (Join-Path $odsStage $odsArchive) --bundle (Join-Path $odsStage 'provenance.sigstore.jsonl') --repo Osmantic/ODS --hostname github.com --signer-workflow Osmantic/ODS/.github/workflows/release-provenance.yml --source-ref "refs/tags/$odsTag" --source-digest $odsCommit --deny-self-hosted-runners
     if ($LASTEXITCODE -ne 0) { throw 'GitHub release verification failed. No installer was executed.' }
     $odsSource = Join-Path $odsStage 'source'
-    Expand-Archive -LiteralPath (Join-Path $odsStage $odsArchive) -DestinationPath $odsSource
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [System.IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $odsStage $odsArchive), $odsSource)
     Write-Host "Verified $odsTag ($odsCommit). Source retained at $odsSource"
     $odsShell = if ($PSVersionTable.PSEdition -eq 'Desktop') { 'powershell.exe' } else { 'pwsh.exe' }
     & (Join-Path $PSHOME $odsShell) -NoProfile -ExecutionPolicy Bypass -File (Join-Path $odsSource 'install.ps1')
